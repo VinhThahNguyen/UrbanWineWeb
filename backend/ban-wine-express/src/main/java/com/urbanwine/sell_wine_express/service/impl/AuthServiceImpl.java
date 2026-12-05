@@ -56,12 +56,11 @@ public class AuthServiceImpl implements AuthService {
         user.setRole(Role.ROLE_CUSTOMER);
         user.setIsOver18(true);
         user.setIsActive(false); // Chờ nhập OTP mới kích hoạt
-
         User savedUser = userRepository.save(user);
-
         // 4. Sinh OTP và gửi qua Email
         otpService.generateAndSendOtp(user.getEmail(), OtpType.REGISTER);
 
+        
         return savedUser;
     }
 
