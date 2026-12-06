@@ -11,7 +11,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * DatabaseSeeder: Seeds rich mock data in English for wine categories and wine items.
@@ -32,19 +35,56 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedCategoriesAndWines();
     }
 
+    private static final BigDecimal VND_MIN_THRESHOLD = new BigDecimal("10000");
+
+    // Bảng giá bán lẻ thực tế tại thị trường Việt Nam (VNĐ)
+    private static final Map<String, BigDecimal> REALISTIC_VND_PRICES = Map.ofEntries(
+            Map.entry("Château Margaux Premier Grand Cru Classé", new BigDecimal("18500000.00")),
+            Map.entry("Penfolds Grange Shiraz", new BigDecimal("16500000.00")),
+            Map.entry("Caymus Vineyards Cabernet Sauvignon", new BigDecimal("2850000.00")),
+            Map.entry("Tignanello Toscana IGT", new BigDecimal("4200000.00")),
+            Map.entry("Catena Zapata Adrianna Vineyard Malbec", new BigDecimal("3400000.00")),
+            Map.entry("Domaine de la Romanée-Conti La Tâche", new BigDecimal("125000000.00")),
+            Map.entry("Cloudy Bay Sauvignon Blanc", new BigDecimal("980000.00")),
+            Map.entry("Louis Jadot Chablis Premier Cru", new BigDecimal("1450000.00")),
+            Map.entry("Dr. Loosen Wehlener Sonnenuhr Riesling Kabinett", new BigDecimal("850000.00")),
+            Map.entry("Santa Margherita Pinot Grigio", new BigDecimal("690000.00")),
+            Map.entry("Dom Pérignon Vintage Brut", new BigDecimal("6200000.00")),
+            Map.entry("Veuve Clicquot Yellow Label Brut", new BigDecimal("1850000.00")),
+            Map.entry("La Marca Prosecco Superiore DOCG", new BigDecimal("590000.00")),
+            Map.entry("Château d'Esclans Whispering Angel Rosé", new BigDecimal("890000.00")),
+            Map.entry("Miraval Côtes de Provence Rosé", new BigDecimal("850000.00")),
+            Map.entry("Château d'Yquem Premier Cru Supérieur", new BigDecimal("12500000.00")),
+            Map.entry("Taylor Fladgate 20 Year Old Tawny Port", new BigDecimal("1950000.00")),
+            Map.entry("Discontinued Vintage Reserve (Hidden)", new BigDecimal("1150000.00"))
+    );
+
     private void seedCategoriesAndWines() {
         List<Wine> existingWines = wineRepository.findAll();
         if (!existingWines.isEmpty()) {
+            List<Wine> toUpdate = new ArrayList<>();
             boolean hasLowStock = existingWines.stream().anyMatch(w -> w.getStockQuantity() <= 5);
-            if (hasLowStock) {
-                log.info("========== [DATABASE SEED] TỰ ĐỘNG BỔ SUNG TỒN KHO: NẠP LẠI 40 CHAI CHO MỖI LOẠI RƯỢU ==========");
-                for (Wine w : existingWines) {
-                    if (Boolean.TRUE.equals(w.getIsActive())) {
-                        w.setStockQuantity(40);
-                    }
+            for (Wine w : existingWines) {
+                boolean changed = false;
+                if (hasLowStock && Boolean.TRUE.equals(w.getIsActive())) {
+                    w.setStockQuantity(40);
+                    changed = true;
                 }
-                wineRepository.saveAll(existingWines);
-                log.info("========== [DATABASE SEED] ĐÃ NẠP LẠI THÀNH CÔNG 40 CHAI TỒN KHO CHO {} LOẠI RƯỢU ==========", existingWines.size());
+                if (w.getPrice() == null || w.getPrice().compareTo(VND_MIN_THRESHOLD) < 0) {
+                    BigDecimal vndPrice = REALISTIC_VND_PRICES.getOrDefault(
+                            w.getWineName(),
+                            convertLegacyPriceToVnd(w.getPrice())
+                    );
+                    w.setPrice(vndPrice);
+                    changed = true;
+                }
+                if (changed) {
+                    toUpdate.add(w);
+                }
+            }
+            if (!toUpdate.isEmpty()) {
+                wineRepository.saveAll(toUpdate);
+                log.info("========== [DATABASE SEED] ĐÃ CẬP NHẬT GIÁ VNĐ THỰC TẾ / TỒN KHO CHO {} LOẠI RƯỢU ==========", toUpdate.size());
             }
             return;
         }
@@ -70,7 +110,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Cabernet Sauvignon, Merlot, Petit Verdot")
                         .vintageYear(2018)
                         .description("Extraordinary elegance featuring expressive aromas of ripe blackcurrant, dark violets, subtle cedar, and refined velvety tannins.")
-                        .price(new BigDecimal("1850.00"))
+                        .price(REALISTIC_VND_PRICES.get("Château Margaux Premier Grand Cru Classé"))
                         .abv(13.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=500")
@@ -85,7 +125,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Shiraz, Cabernet Sauvignon")
                         .vintageYear(2019)
                         .description("Iconic Australian powerhouse displaying intense dark plum, savory licorice, espresso roast, and monumental complexity.")
-                        .price(new BigDecimal("950.00"))
+                        .price(REALISTIC_VND_PRICES.get("Penfolds Grange Shiraz"))
                         .abv(14.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=500")
@@ -100,7 +140,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Cabernet Sauvignon")
                         .vintageYear(2021)
                         .description("Opulent and lush with layers of ripe blackberry, cassis, rich vanilla bean, and silky cocoa nuances.")
-                        .price(new BigDecimal("125.00"))
+                        .price(REALISTIC_VND_PRICES.get("Caymus Vineyards Cabernet Sauvignon"))
                         .abv(14.6)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=500")
@@ -115,7 +155,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Sangiovese, Cabernet Sauvignon, Cabernet Franc")
                         .vintageYear(2020)
                         .description("A benchmark Super Tuscan showing vibrant sour cherry, crushed herbs, tobacco leaf, and mineral precision.")
-                        .price(new BigDecimal("165.00"))
+                        .price(REALISTIC_VND_PRICES.get("Tignanello Toscana IGT"))
                         .abv(14.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1569919659476-f0852f6834b7?w=500")
@@ -130,7 +170,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Malbec")
                         .vintageYear(2019)
                         .description("High-altitude brilliance offering blue floral aromas, ripe black cherries, flinty minerality, and fine-grained structure.")
-                        .price(new BigDecimal("140.00"))
+                        .price(REALISTIC_VND_PRICES.get("Catena Zapata Adrianna Vineyard Malbec"))
                         .abv(14.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1584916201218-f4242ceb4809?w=500")
@@ -145,7 +185,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Pinot Noir")
                         .vintageYear(2017)
                         .description("Peerless ethereal Pinot Noir revealing wild strawberries, rose petals, truffle, and endless harmonious finish.")
-                        .price(new BigDecimal("4900.00"))
+                        .price(REALISTIC_VND_PRICES.get("Domaine de la Romanée-Conti La Tâche"))
                         .abv(13.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=500")
@@ -161,7 +201,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Sauvignon Blanc")
                         .vintageYear(2023)
                         .description("A vibrant, expressive white bursting with zesty kaffir lime, passionfruit, crisp lemongrass, and crystalline acidity.")
-                        .price(new BigDecimal("38.00"))
+                        .price(REALISTIC_VND_PRICES.get("Cloudy Bay Sauvignon Blanc"))
                         .abv(13.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1584916201218-f4242ceb4809?w=500")
@@ -176,7 +216,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Chardonnay")
                         .vintageYear(2022)
                         .description("Crisp, bone-dry and pure expression of limestone terroir with notes of green apple, wet stone, and lemon zest.")
-                        .price(new BigDecimal("55.00"))
+                        .price(REALISTIC_VND_PRICES.get("Louis Jadot Chablis Premier Cru"))
                         .abv(12.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1568213816046-0ee1c42bd559?w=500")
@@ -191,7 +231,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Riesling")
                         .vintageYear(2021)
                         .description("Delicately balanced off-dry Riesling bursting with white peach, slate minerality, and vibrant natural acidity.")
-                        .price(new BigDecimal("32.00"))
+                        .price(REALISTIC_VND_PRICES.get("Dr. Loosen Wehlener Sonnenuhr Riesling Kabinett"))
                         .abv(8.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=500")
@@ -206,7 +246,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Pinot Grigio")
                         .vintageYear(2022)
                         .description("Clean and crisp straw-yellow white wine with refreshing golden delicious apple aromas and a clean citrus finish.")
-                        .price(new BigDecimal("26.00"))
+                        .price(REALISTIC_VND_PRICES.get("Santa Margherita Pinot Grigio"))
                         .abv(12.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=500")
@@ -222,7 +262,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Chardonnay, Pinot Noir")
                         .vintageYear(2013)
                         .description("Remarkable precision and tension with lingering toasted brioche, white flowers, citrus peel, and silken effervescence.")
-                        .price(new BigDecimal("280.00"))
+                        .price(REALISTIC_VND_PRICES.get("Dom Pérignon Vintage Brut"))
                         .abv(12.5)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1560512823-829485b8bf24?w=500")
@@ -237,7 +277,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Pinot Noir, Chardonnay, Pinot Meunier")
                         .vintageYear(2021)
                         .description("Iconic Champagne offering strength and silkiness with aromas of yellow and white fruits, vanilla, and brioche.")
-                        .price(new BigDecimal("72.00"))
+                        .price(REALISTIC_VND_PRICES.get("Veuve Clicquot Yellow Label Brut"))
                         .abv(12.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1560512823-829485b8bf24?w=500")
@@ -252,7 +292,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Glera")
                         .vintageYear(2022)
                         .description("Sparkling Italian delight featuring ripe honeysuckle, golden apple, fresh peach, and a light refreshing sparkle.")
-                        .price(new BigDecimal("22.00"))
+                        .price(REALISTIC_VND_PRICES.get("La Marca Prosecco Superiore DOCG"))
                         .abv(11.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=500")
@@ -268,7 +308,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Grenache, Cinsault, Rolle")
                         .vintageYear(2022)
                         .description("World-renowned pale pink rosé featuring delicate red currant, citrus blossom, and a round, crisp dry profile.")
-                        .price(new BigDecimal("28.00"))
+                        .price(REALISTIC_VND_PRICES.get("Château d'Esclans Whispering Angel Rosé"))
                         .abv(13.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1558001373-7b93ee48ffa0?w=500")
@@ -283,7 +323,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Cinsault, Grenache, Syrah, Rolle")
                         .vintageYear(2022)
                         .description("Elegant pale pink with aromas of fresh red berries, delicate white flowers, and refreshing salinity.")
-                        .price(new BigDecimal("30.00"))
+                        .price(REALISTIC_VND_PRICES.get("Miraval Côtes de Provence Rosé"))
                         .abv(13.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1569919659476-f0852f6834b7?w=500")
@@ -299,7 +339,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Sémillon, Sauvignon Blanc")
                         .vintageYear(2016)
                         .description("The pinnacle of sweet wines with unmatched layers of apricot confit, candied citrus, acacia honey, and infinite length.")
-                        .price(new BigDecimal("520.00"))
+                        .price(REALISTIC_VND_PRICES.get("Château d'Yquem Premier Cru Supérieur"))
                         .abv(14.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=500")
@@ -314,7 +354,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Touriga Nacional, Touriga Francesa")
                         .vintageYear(2003)
                         .description("Matured in seasoned oak casks, showing opulent aromas of dried figs, walnuts, toffee, and warm spice.")
-                        .price(new BigDecimal("68.00"))
+                        .price(REALISTIC_VND_PRICES.get("Taylor Fladgate 20 Year Old Tawny Port"))
                         .abv(20.0)
                         .stockQuantity(40)
                         .imageUrl("https://images.unsplash.com/photo-1584916201218-f4242ceb4809?w=500")
@@ -330,7 +370,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         .grapeVariety("Carménère")
                         .vintageYear(2015)
                         .description("Archived product used strictly to verify BR-05 rule (should not appear in public catalog).")
-                        .price(new BigDecimal("45.00"))
+                        .price(REALISTIC_VND_PRICES.get("Discontinued Vintage Reserve (Hidden)"))
                         .abv(13.5)
                         .stockQuantity(10)
                         .imageUrl("https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=500")
@@ -341,6 +381,18 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         wineRepository.saveAll(sampleWines);
         log.info("========== [DATABASE SEED] SUCCESSFULLY SEEDED {} CATEGORIES AND {} WINES ==========", 5, sampleWines.size());
+    }
+
+    private BigDecimal convertLegacyPriceToVnd(BigDecimal legacyPrice) {
+        if (legacyPrice == null || legacyPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            return new BigDecimal("850000.00");
+        }
+        // Quy đổi giá cũ (USD-scale) sang VNĐ và làm tròn đến 10.000đ
+        BigDecimal rawVnd = legacyPrice.multiply(new BigDecimal("25000"));
+        BigDecimal tenThousand = new BigDecimal("10000");
+        return rawVnd.divide(tenThousand, 0, RoundingMode.HALF_UP)
+                .multiply(tenThousand)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private Category buildCategory(String name, String description) {

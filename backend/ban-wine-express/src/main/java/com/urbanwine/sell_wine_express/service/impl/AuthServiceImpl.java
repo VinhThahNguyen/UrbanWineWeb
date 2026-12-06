@@ -60,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
         // 4. Sinh OTP và gửi qua Email
         otpService.generateAndSendOtp(user.getEmail(), OtpType.REGISTER);
 
-        
+
         return savedUser;
     }
 
