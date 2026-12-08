@@ -104,4 +104,15 @@ export const orderApi = {
     const response = await apiClient.post<Order>(`/orders/${orderId}/resume-payment`);
     return response.data;
   },
+
+  // Xác nhận thanh toán VietQR qua Webhook Backend (chuyển PaymentStatus -> PAID)
+  async confirmVietQrPayment(orderId: number, orderCode: string, amount: number): Promise<void> {
+    await apiClient.post('/payment/vietqr-webhook', {
+      orderId,
+      orderCode,
+      amount,
+      referenceCode: `VIETQR-${orderId}-${Date.now()}`,
+      description: `Thanh toan VietQR cho don hang ${orderCode}`,
+    });
+  },
 };

@@ -19,6 +19,29 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
   // 15-minute countdown timer (SRS BR-07 rule)
   const [secondsLeft, setSecondsLeft] = useState<number>(15 * 60);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [isConfirming, setIsConfirming] = useState<boolean>(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const handleConfirmTransfer = async () => {
+    const orderId = Number(orderCode.replace(/\D/g, ''));
+    if (!orderId) {
+      onSuccess();
+      return;
+    }
+
+    setIsConfirming(true);
+    setConfirmError(null);
+    try {
+      await orderApi.confirmVietQrPayment(orderId, orderCode, amount);
+      onSuccess();
+    } catch (err: any) {
+      setConfirmError(
+        err?.response?.data?.message || 'Không thể xác nhận thanh toán lúc này. Vui lòng thử lại.'
+      );
+    } finally {
+      setIsConfirming(false);
+    }
+  };
 
   // Real Backend Polling: Check if payment status transitioned to PAID
   useEffect(() => {
@@ -150,10 +173,20 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
           <span>Checking payment in real-time...</span>
         </div>
 
+        {confirmError && (
+          <div style={{ color: '#ef4444', fontSize: '0.82rem', textAlign: 'center', marginBottom: 8 }}>
+            {confirmError}
+          </div>
+        )}
+
         {/* Action Confirm Button */}
         <div className="vietqr-actions">
-          <button className="btn-done-transfer" onClick={onSuccess}>
-            I Have Completed the Transfer
+          <button
+            className="btn-done-transfer"
+            onClick={handleConfirmTransfer}
+            disabled={isConfirming}
+          >
+            {isConfirming ? 'Confirming payment...' : 'I Have Completed the Transfer'}
           </button>
         </div>
       </div>
