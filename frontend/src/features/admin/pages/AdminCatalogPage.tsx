@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Wine, Search, ShoppingBag, LogOut, RotateCcw, Loader2 } from 'lucide-react';
+import { Wine, Search, ShoppingBag, LogOut, RotateCcw, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { WineProduct, initialWines } from '@/features/wine/data/winesData';
 import { SelectQuantityModal } from '@/features/wine/components/SelectQuantityModal';
 import { wineApi, mapBackendWineToProduct } from '@/shared/api/wineApi';
@@ -139,6 +139,10 @@ export const AdminCatalogPage: React.FC<AdminCatalogPageProps> = ({
     });
   }, [winesList, searchKeyword, selectedStyles, maxPrice, maxAbv, selectedCountry]);
 
+  // Pagination: 3 items per row x 3 rows per page = 9 items per page
+  const PAGE_SIZE = 9;
+  const [currentPage, setCurrentPage] = useState(0);
+
   // Sorted Wines
   const sortedWines = useMemo(() => {
     const list = [...filteredWines];
@@ -146,6 +150,16 @@ export const AdminCatalogPage: React.FC<AdminCatalogPageProps> = ({
     if (sortBy === 'Price: High to Low') list.sort((a, b) => b.price - a.price);
     return list;
   }, [filteredWines, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [searchKeyword, selectedStyles, maxPrice, maxAbv, selectedCountry, sortBy]);
+
+  const totalPages = Math.ceil(sortedWines.length / PAGE_SIZE);
+  const paginatedWines = useMemo(() => {
+    const start = currentPage * PAGE_SIZE;
+    return sortedWines.slice(start, start + PAGE_SIZE);
+  }, [sortedWines, currentPage]);
 
   // Display Name: Default to Customer or currentUser.fullName
   const displayName = currentUser?.fullName || 'Customer';
@@ -384,7 +398,7 @@ export const AdminCatalogPage: React.FC<AdminCatalogPageProps> = ({
                 </button>
               </div>
             ) : (
-              sortedWines.map((wine) => (
+              paginatedWines.map((wine) => (
                 <div
                   key={wine.id}
                   className="wine-card"
@@ -423,6 +437,53 @@ export const AdminCatalogPage: React.FC<AdminCatalogPageProps> = ({
               ))
             )}
           </div>
+
+          {!isLoadingWines && totalPages > 0 && (
+            <div className="catalog-pagination-bar admin-catalog-pagination">
+              <div className="pagination-info">
+                Showing <strong>{currentPage * PAGE_SIZE + 1}</strong> –{' '}
+                <strong>{Math.min((currentPage + 1) * PAGE_SIZE, sortedWines.length)}</strong> of{' '}
+                <strong>{sortedWines.length}</strong> wines
+              </div>
+
+              <div className="pagination-controls">
+                <button
+                  type="button"
+                  className="btn-page-nav"
+                  disabled={currentPage === 0}
+                  onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                  title="Previous page"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Prev</span>
+                </button>
+
+                <div className="pagination-numbers">
+                  {Array.from({ length: totalPages }, (_, i) => i).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      className={`btn-page-number ${currentPage === pageNum ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(pageNum)}
+                    >
+                      {pageNum + 1}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-page-nav"
+                  disabled={currentPage >= totalPages - 1}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                  title="Next page"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 

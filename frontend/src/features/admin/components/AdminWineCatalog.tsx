@@ -425,109 +425,85 @@ export const AdminWineCatalog: React.FC<AdminWineCatalogProps> = ({
           </div>
         ) : (
           <>
-            <table className="catalog-data-table">
-              <thead>
-                <tr>
-                  <th>WINE / WINERY</th>
-                  <th>CATEGORY</th>
-                  <th style={{ textAlign: 'right' }}>UNIT PRICE</th>
-                  <th style={{ textAlign: 'center' }}>ABV</th>
-                  <th style={{ textAlign: 'center' }}>VINTAGE</th>
-                  <th style={{ textAlign: 'center' }}>STOCK</th>
-                  <th style={{ textAlign: 'center' }}>STATUS</th>
-                  <th style={{ textAlign: 'center' }}>ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {wines.map((wine) => {
-                  const isLowStock = wine.stockQuantity <= 5;
-                  return (
-                    <tr key={wine.wineId} className={!wine.isActive ? 'tr-inactive' : ''}>
-                      {/* WINE / WINERY */}
-                      <td>
-                        <div className="wine-winery-cell">
-                          <div className="wine-thumbnail">
-                            {wine.imageUrl ? (
-                              <img
-                                src={wine.imageUrl}
-                                alt={wine.wineName}
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = 'none';
-                                }}
-                              />
-                            ) : (
-                              <WineIcon size={20} className="wine-thumb-placeholder" />
-                            )}
-                          </div>
-                          <div className="wine-name-block">
-                            <span className="wine-name" title={wine.wineName}>
-                              {wine.wineName}
-                            </span>
-                            <span className="wine-winery">{wine.wineryName}</span>
-                          </div>
+            <div className="admin-wines-grid">
+              {wines.map((wine) => {
+                const isLowStock = wine.stockQuantity <= 5;
+                return (
+                  <div
+                    key={wine.wineId}
+                    className={`admin-wine-card ${!wine.isActive ? 'card-inactive' : ''}`}
+                  >
+                    <div className="admin-wine-card-top">
+                      <div className="wine-thumbnail admin-card-thumb">
+                        {wine.imageUrl ? (
+                          <img
+                            src={wine.imageUrl}
+                            alt={wine.wineName}
+                            onError={(e) => {
+                              (e.target as HTMLElement).style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <WineIcon size={24} className="wine-thumb-placeholder" />
+                        )}
+                      </div>
+
+                      <div className="admin-wine-card-head-info">
+                        <div className="admin-wine-card-badges">
+                          <span className={getCategoryBadgeClass(wine.categoryName)}>
+                            {wine.categoryName || 'Wine'}
+                          </span>
+                          <span className={`status-pill ${wine.isActive ? 'status-active' : 'status-inactive'}`}>
+                            {wine.isActive ? 'Active' : 'Inactive'}
+                          </span>
                         </div>
-                      </td>
+                        <h3 className="admin-wine-card-title" title={wine.wineName}>
+                          {wine.wineName}
+                        </h3>
+                        <p className="admin-wine-card-winery">{wine.wineryName}</p>
+                      </div>
+                    </div>
 
-                      {/* CATEGORY */}
-                      <td>
-                        <span className={getCategoryBadgeClass(wine.categoryName)}>
-                          {wine.categoryName || 'Wine'}
+                    <div className="admin-wine-card-meta">
+                      <div className="admin-meta-item">
+                        <span className="admin-meta-label">UNIT PRICE</span>
+                        <span className="admin-meta-value price">{formatVnd(wine.price)}</span>
+                      </div>
+                      <div className="admin-meta-item">
+                        <span className="admin-meta-label">ABV / VINTAGE</span>
+                        <span className="admin-meta-value">
+                          {wine.abv ? `${wine.abv}%` : 'N/A'} · {wine.vintageYear || 'NV'}
                         </span>
-                      </td>
-
-                      {/* UNIT PRICE */}
-                      <td style={{ textAlign: 'right', fontWeight: 600, color: '#f7f3ed' }}>
-                        {formatVnd(wine.price)}
-                      </td>
-
-                      {/* ABV */}
-                      <td style={{ textAlign: 'center', color: '#c4bbb0' }}>
-                        {wine.abv ? `${wine.abv}%` : 'N/A'}
-                      </td>
-
-                      {/* VINTAGE */}
-                      <td style={{ textAlign: 'center', color: '#c4bbb0' }}>
-                        {wine.vintageYear || 'NV'}
-                      </td>
-
-                      {/* STOCK */}
-                      <td style={{ textAlign: 'center' }}>
+                      </div>
+                      <div className="admin-meta-item">
+                        <span className="admin-meta-label">STOCK</span>
                         <span className={`stock-pill ${isLowStock ? 'stock-low' : 'stock-ok'}`}>
                           {wine.stockQuantity} bottles
                         </span>
-                      </td>
+                      </div>
+                    </div>
 
-                      {/* STATUS */}
-                      <td style={{ textAlign: 'center' }}>
-                        <span className={`status-pill ${wine.isActive ? 'status-active' : 'status-inactive'}`}>
-                          {wine.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-
-                      {/* ACTIONS */}
-                      <td style={{ textAlign: 'center' }}>
-                        <div className="actions-cell">
-                          <button
-                            type="button"
-                            className="btn-action-view"
-                            onClick={() => setSelectedDetailWine(wine)}
-                          >
-                            View
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-action-edit"
-                            onClick={() => handleOpenEdit(wine)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                    <div className="admin-wine-card-actions">
+                      <button
+                        type="button"
+                        className="btn-action-view"
+                        onClick={() => setSelectedDetailWine(wine)}
+                      >
+                        View
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-action-edit"
+                        onClick={() => handleOpenEdit(wine)}
+                      >
+                        <Edit2 size={13} />
+                        <span>Edit</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
             {/* 4. Pagination Bar (Exact 9 bottles per page) */}
             {totalPages > 0 && (
