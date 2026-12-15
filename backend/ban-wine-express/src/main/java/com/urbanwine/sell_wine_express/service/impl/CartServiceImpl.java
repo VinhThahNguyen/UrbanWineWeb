@@ -38,8 +38,7 @@ public class CartServiceImpl implements CartService {
                                 .user(user)
                                 .items(new ArrayList<>())
                                 .build()
-                ));
-        
+                ))
     }
 
     /**
